@@ -16,16 +16,13 @@ type PrayerTimes = {
   Asr: string;
   Maghrib: string;
   Isha: string;
+  [key: string]: string; 
 };
+
 
 type StateSetter<T> = (value: T | ((prev: T) => T)) => void;
 
-interface LocationPosition {
-  coords: {
-    latitude: number;
-    longitude: number;
-  };
-};
+
 
 // Zustand-like prayer store (simplified persist manually)
 const create = (fn: (set: StateSetter<any>) => any) => {
@@ -37,7 +34,7 @@ const create = (fn: (set: StateSetter<any>) => any) => {
 
 const usePrayerStore = create((set) => ({
   location: '',
-  setLocation: (location) => set({ location }),
+setLocation: (location: string) => set({ location }),
   times: {
     Fajr: '',
     Dhuhr: '',
@@ -45,7 +42,7 @@ const usePrayerStore = create((set) => ({
     Maghrib: '',
     Isha: '',
   },
-  setTimes: (times) => set({ times }),
+setTimes: (times: PrayerTimes) => set({ times }),
 }));
 
 // Get user coordinates
@@ -93,6 +90,13 @@ const reverseGeocode = async (lat: number, lon: number): Promise<string> => {
 };
 
 
+const fallback: PrayerTimes = {
+  Fajr: "05:00 AM",
+  Dhuhr: "12:00 PM",
+  Asr: "03:00 PM",
+  Maghrib: "06:30 PM",
+  Isha: "08:00 PM"
+};
 
 
 
@@ -151,7 +155,7 @@ const getNextPrayerInfo = (times: PrayerTimes, currentPrayer: string): string =>
   nextTime.setHours(h, m, 0, 0);
   if (nextTime <= now) nextTime.setDate(nextTime.getDate() + 1);
 
-  const diffMs = nextTime - now;
+const diffMs = +nextTime - +now;
   const hours = Math.floor(diffMs / (1000 * 60 * 60));
   const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
 
@@ -205,7 +209,7 @@ function App() {
     if (now.getHours() === 1 && now.getMinutes() === 0) {
       (async () => {
         try {
-          const pos = await getLocation();
+const pos = await getLocation() as GeolocationPosition;
           const lat = pos.coords.latitude;
           const lon = pos.coords.longitude;
           const loc = await reverseGeocode(lat, lon);
@@ -225,7 +229,7 @@ function App() {
 useEffect(() => {
   const refreshInterval = setInterval(async () => {
     try {
-      const pos = await getLocation();
+const pos = await getLocation() as GeolocationPosition;
       const lat = pos.coords.latitude;
       const lon = pos.coords.longitude;
       const loc = await reverseGeocode(lat, lon);
@@ -246,8 +250,8 @@ useEffect(() => {
   const load = async () => {
     try {
       setLoading(true);
-      const pos = await getLocation();
-      const lat = pos.coords.latitude;
+const pos = await getLocation() as GeolocationPosition;
+const lat = pos.coords.latitude;
       const lon = pos.coords.longitude;
 
       const loc = await reverseGeocode(lat, lon);
@@ -272,7 +276,7 @@ useEffect(() => {
     if (times.Fajr) setCurrentPrayer(getCurrentPrayer(times));
   }, [times, currentTime]);
 
-  const prayerConfig = getPrayerConfig(currentPrayer);
+const prayerConfig = getPrayerConfig(currentPrayer) || { icon: null, name: '' };
   const nextPrayerInfo = getNextPrayerInfo(times, currentPrayer);
 
   if (loading) {
@@ -322,7 +326,7 @@ const getPrayerGradient = (prayer: string): string => {
               <div className="text-2xl">{prayerConfig.icon}</div>
               <div>
                 <h2 className="text-2xl font-semibold">{prayerConfig.name}</h2>
-                <p className="text-sm text-white/80">Next prayer in 1h 23m</p>
+                <p className="text-sm text-white/80">{nextPrayerInfo}</p>
               </div>
             </div>
             <div className="text-right">
@@ -333,7 +337,7 @@ const getPrayerGradient = (prayer: string): string => {
           {/* Prayer Times Row */}
 <div className="grid grid-cols-5 gap-2 mb-8 mt-6">
   {['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'].map((prayer) => {
-    const config = getPrayerConfig(prayer);
+const config = getPrayerConfig(prayer) || { icon: null, name: '' };
     return (
       <div key={prayer} className="text-center">
         <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-2 text-lg ${
