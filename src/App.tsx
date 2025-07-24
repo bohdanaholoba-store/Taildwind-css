@@ -9,9 +9,27 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 
 
+
+type PrayerTimes = {
+  Fajr: string;
+  Dhuhr: string;
+  Asr: string;
+  Maghrib: string;
+  Isha: string;
+};
+
+type StateSetter<T> = (value: T | ((prev: T) => T)) => void;
+
+interface LocationPosition {
+  coords: {
+    latitude: number;
+    longitude: number;
+  };
+};
+
 // Zustand-like prayer store (simplified persist manually)
-const create = (fn) => {
-  const state = fn((newState) => {
+const create = (fn: (set: StateSetter<any>) => any) => {
+  const state = fn((newState: any) => {
     Object.assign(state, typeof newState === 'function' ? newState(state) : newState);
   });
   return () => state;
@@ -41,7 +59,7 @@ const getLocation = () => {
   });
 };
 
-const reverseGeocode = async (lat, lon) => {
+const reverseGeocode = async (lat: number, lon: number): Promise<string> => {
   try {
     const res = await fetch(
       `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`
@@ -79,7 +97,7 @@ const reverseGeocode = async (lat, lon) => {
 
 
 // Prayer times from Aladhan
-const fetchPrayerTimes = async (lat, lon) => {
+const fetchPrayerTimes = async (lat: number, lon: number): Promise<PrayerTimes> => {
   try {
     const res = await fetch(`https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lon}&method=2`);
     if (!res.ok) throw new Error(`Prayer API error: ${res.status}`);
@@ -93,7 +111,7 @@ const fetchPrayerTimes = async (lat, lon) => {
 };
 
 // Find current prayer
-const getCurrentPrayer = (times) => {
+const getCurrentPrayer = (times: PrayerTimes): string => {
   const now = new Date();
   const currentTime = now.getHours() * 60 + now.getMinutes();
 
@@ -118,7 +136,7 @@ const getCurrentPrayer = (times) => {
 };
 
 // Get next prayer info
-const getNextPrayerInfo = (times, currentPrayer) => {
+const getNextPrayerInfo = (times: PrayerTimes, currentPrayer: string): string => {
   const prayers = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
   const currentIndex = prayers.indexOf(currentPrayer);
   const nextPrayer = prayers[(currentIndex + 1) % prayers.length];
@@ -140,7 +158,7 @@ const getNextPrayerInfo = (times, currentPrayer) => {
   return `Next prayer in ${hours}h ${mins}m`;
 };
 
-const getPrayerConfig = (name) => {
+const getPrayerConfig = (name: string) => {
   return {
     Fajr: {
       icon: <FontAwesomeIcon icon={faCloudMoon} />,
@@ -267,7 +285,7 @@ useEffect(() => {
       </div>
     );
   }
-const getPrayerGradient = (prayer) => {
+const getPrayerGradient = (prayer: string): string => {
   return {
     Fajr: 'from-blue-400 to-purple-300',        
     Dhuhr: 'from-orange-400 to-yellow-300',    
